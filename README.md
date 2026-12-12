@@ -27,6 +27,10 @@ make check   # typecheck + tests
 
 Requires Node 22.19+ and pi 1.8.0.
 
+The package ships TypeScript sources (`exports` point at `src/*.ts`): consume it
+through pi's TypeScript loader or a local `file:` symlink. Plain Node cannot
+type-strip a package installed inside `node_modules`.
+
 ## License
 
 MIT

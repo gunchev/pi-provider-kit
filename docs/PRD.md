@@ -40,21 +40,28 @@ One owner removes that drift.
 - **K1.** `globMatch(pattern, value)`: `*` matches any run of characters
   (including none), `?` exactly one, case-sensitive full-string match; every
   other character is literal (regex metacharacters escaped). `**` gets no
-  special meaning.
+  special meaning. `matchesAnyGlob(patterns, value)` is the plural form; an
+  absent or empty list matches nothing.
 - **K2.** Deadline helpers: `withDeadline(signal, timeoutMs)` returns
-  `AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])`; `callerAborted(signal)`
+  `AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])`, or the timeout
+  signal alone when `signal` is undefined; `callerAborted(signal)`
   is true only when the signal aborted for a reason other than the deadline's
-  `TimeoutError` DOMException; `isTimeoutAbort(signal)` is its inverse. A
-  deadline abort degrades, a caller abort stops the operation.
+  `TimeoutError` DOMException; `isTimeoutAbort(signal)` is true only for an
+  aborted signal whose reason is that `TimeoutError` (never for an unaborted
+  signal). A deadline abort degrades, a caller abort stops the operation.
 - **K3.** `fetchJson<T>(fetchFn, url, options)` performs one GET with `signal`
   and optional headers and returns the parsed body. It throws `HttpError`
   (with status and url) for a non-2xx response and `MalformedJsonError` when
   the body is not JSON. Error messages never include headers or credentials.
+  `fetchJsonWithResponse` returns status, headers and an optional body instead,
+  for conditional requests (304/ETag) that must inspect the response.
 - **K4.** `apiKeyOf(credential)` returns the non-empty key only for
   `type === "api_key"`, otherwise `undefined`.
 - **K5.** Model assembly: `completeModel(fields)` returns a complete runtime
   model (id, name, api, provider, baseUrl, input, cost, contextWindow,
-  maxTokens, reasoning) or throws on a missing required field;
+  maxTokens, reasoning) or throws on a missing required field or an invalid
+  value, with the API
+  as a generic parameter (`completeModel<"openai-completions">`);
   `clampMaxTokens(maxTokens, contextWindow)` returns `min(maxTokens, contextWindow)`.
 - **K6.** Refresh bookkeeping: `storedModels(context)` returns a mutable copy
   of the stored models; `isStoredFresh(stored, ttlMs, now)` is false when
@@ -62,7 +69,8 @@ One owner removes that drift.
   publishes a generation-checked persist entry; `publishFailedCheck(context,
   stored, checkedAt)` publishes `{ ...stored, checkedAt }` only when a stored
   entry exists (a first-run failure publishes nothing). Abort paths publish
-  nothing.
+  nothing. `storeExtras<T>(stored)` types provider-private fields persisted
+  alongside the standard entry.
 - **K7.** `pi-provider-kit/testing` exports `startMockServer(handler)` (a
   `node:http` server on an ephemeral localhost port with its URL, request log
   and idempotent close) and `jsonResponse(body, status?)`.
