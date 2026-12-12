@@ -119,3 +119,12 @@ test("testing: a throwing handler yields a 500 instead of hanging", async (t) =>
   assert.equal(response.status, 500);
   assert.match(await response.text(), /handler exploded/);
 });
+
+test("testing: a static Response handler serves every request", async (t) => {
+  const server = await startMockServer(jsonResponse({ ok: true }));
+  t.after(() => server.close());
+  for (let index = 0; index < 2; index += 1) {
+    const response = await fetch(server.url);
+    assert.deepEqual(await response.json(), { ok: true }, `request ${index + 1}`);
+  }
+});

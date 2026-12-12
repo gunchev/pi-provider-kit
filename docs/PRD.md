@@ -44,11 +44,14 @@ One owner removes that drift.
   absent or empty list matches nothing.
 - **K2.** Deadline helpers: `withDeadline(signal, timeoutMs)` returns
   `AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])`, or the timeout
-  signal alone when `signal` is undefined; `callerAborted(signal)`
-  is true only when the signal aborted for a reason other than the deadline's
-  `TimeoutError` DOMException; `isTimeoutAbort(signal)` is true only for an
-  aborted signal whose reason is that `TimeoutError` (never for an unaborted
-  signal). A deadline abort degrades, a caller abort stops the operation.
+  signal alone when `signal` is undefined; `abortKind(signal)` reports `"none"`,
+  `"caller"` or `"timeout"`; `callerAborted(signal)` is true only for the
+  `"caller"` kind; `isTimeoutAbort(signal)` is true only for the `"timeout"`
+  kind (never for an unaborted signal). The reason-based split classifies the
+  combined signal this helper builds: a deadline abort degrades, a caller abort
+  stops the operation. A publish gate inspects the caller's own signal, where
+  every abort - including a caller-imposed `TimeoutError` - means "do not
+  publish".
 - **K3.** `fetchJson<T>(fetchFn, url, options)` performs one GET with `signal`
   and optional headers and returns the parsed body. It throws `HttpError`
   (with status and url) for a non-2xx response and `MalformedJsonError` when
@@ -68,8 +71,10 @@ One owner removes that drift.
   `checkedAt` is missing; `publishCatalog(context, models, checkedAt, extra)`
   publishes a generation-checked persist entry; `publishFailedCheck(context,
   stored, checkedAt)` publishes `{ ...stored, checkedAt }` only when a stored
-  entry exists (a first-run failure publishes nothing). Abort paths publish
-  nothing. `storeExtras<T>(stored)` types provider-private fields persisted
+  entry exists (a first-run failure publishes nothing). Any abort of the
+  caller signal publishes nothing, whatever its reason; a deadline on the
+  combined signal is not a caller abort, so the degraded refresh still
+  publishes. `storeExtras<T>(stored)` types provider-private fields persisted
   alongside the standard entry.
 - **K7.** `pi-provider-kit/testing` exports `startMockServer(handler)` (a
   `node:http` server on an ephemeral localhost port with its URL, request log

@@ -105,6 +105,7 @@ export function completeModel<TApi extends Api = Api>(
 
   if (
     !Array.isArray(fields.input) ||
+    fields.input.length === 0 ||
     !fields.input.every((modality) => modality === "text" || modality === "image")
   ) {
     throw new Error('completeModel: missing or invalid required field "input"');

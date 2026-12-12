@@ -5,6 +5,7 @@
 
 export * from "./credentials.ts";
 export * from "./deadline.ts";
+export * from "./errors.ts";
 export * from "./glob.ts";
 export * from "./http.ts";
 export * from "./models.ts";

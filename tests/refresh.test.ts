@@ -5,12 +5,21 @@ import type { AnyModel, ModelsPublication, ModelsStoreEntry } from "@earendil-wo
 
 import {
   isStoredFresh,
+  isTimeoutAbort,
   publishCatalog,
   publishFailedCheck,
   type PublishContext,
   storedModels,
   storeExtras,
+  withDeadline,
 } from "../src/index.ts";
+
+function abortReason(signal: AbortSignal): Promise<unknown> {
+  if (signal.aborted) return Promise.resolve(signal.reason);
+  return new Promise((resolve) => {
+    signal.addEventListener("abort", () => resolve(signal.reason), { once: true });
+  });
+}
 
 const MODEL = {
   id: "test/model",
@@ -126,8 +135,24 @@ test("refresh: a first-run failure publishes nothing", async () => {
   assert.equal(publications.length, 0);
 });
 
-test("refresh: a deadline abort still publishes because the refresh degrades", async () => {
-  const { ctx, publications } = context({ signal: AbortSignal.timeout(0) });
+test("refresh: a caller signal that timed out publishes nothing", async () => {
+  // pi's auth login and /opper-refresh hand a timeout signal to the refresh as
+  // the caller signal; any abort of it means "do not publish", regardless of reason.
+  const callerTimeout = AbortSignal.timeout(0);
+  await abortReason(callerTimeout);
+  const { ctx, publications } = context({ signal: callerTimeout });
+  assert.equal(await publishCatalog(ctx, [MODEL], 2_000), false);
+  assert.equal(await publishFailedCheck(ctx, store(), 2_000), false);
+  assert.equal(publications.length, 0);
+});
+
+test("refresh: a deadline on the combined signal still publishes because the refresh degrades", async () => {
+  const caller = new AbortController();
+  const combined = withDeadline(caller.signal, 0);
+  await abortReason(combined);
+  assert.equal(isTimeoutAbort(combined), true);
+  assert.equal(caller.signal.aborted, false, "the deadline never aborts the caller signal");
+  const { ctx, publications } = context({ signal: caller.signal });
   assert.equal(await publishCatalog(ctx, [MODEL], 2_000), true);
   assert.equal(await publishFailedCheck(ctx, store(), 2_000), true);
   assert.equal(publications.length, 2);

@@ -112,7 +112,8 @@ async function applyResult(
   result: MockReply | Response | void,
 ): Promise<void> {
   if (isResponse(result)) {
-    await writeResponse(res, result);
+    // A Response body reads once: clone so a static handler serves every request.
+    await writeResponse(res, result.clone());
   } else if (isMockReply(result)) {
     await writeReply(res, result);
   } else if (!res.writableEnded && !res.destroyed) {

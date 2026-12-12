@@ -13,13 +13,23 @@ export interface FetchJsonOptions {
   headers?: Record<string, string>;
 }
 
+/** Messages never carry credentials: drop userinfo and the query string (K3). */
+function displayUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return url;
+  }
+}
+
 /** A server answered, but not with a 2xx status. */
 export class HttpError extends Error {
   readonly status: number;
   readonly url: string;
 
   constructor(status: number, url: string) {
-    super(`HTTP ${status} for ${url}`);
+    super(`HTTP ${status} for ${displayUrl(url)}`);
     this.name = "HttpError";
     this.status = status;
     this.url = url;
@@ -31,7 +41,7 @@ export class MalformedJsonError extends Error {
   readonly url: string;
 
   constructor(url: string, options?: { cause?: unknown }) {
-    super(`Malformed JSON from ${url}`, options);
+    super(`Malformed JSON from ${displayUrl(url)}`, options);
     this.name = "MalformedJsonError";
     this.url = url;
   }

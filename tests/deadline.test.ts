@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { callerAborted, isTimeoutAbort, withDeadline } from "../src/index.ts";
+import { abortKind, callerAborted, isTimeoutAbort, withDeadline } from "../src/index.ts";
 
 function abortedReason(signal: AbortSignal): Promise<unknown> {
   if (signal.aborted) return Promise.resolve(signal.reason);
@@ -46,4 +46,17 @@ test("deadline: an unaborted signal is neither a caller abort nor a timeout", ()
 test("deadline: undefined signals are classified as neither", () => {
   assert.equal(callerAborted(undefined), false);
   assert.equal(isTimeoutAbort(undefined), false);
+  assert.equal(abortKind(undefined), "none");
+});
+
+test("deadline: abortKind names the three endings", async () => {
+  const open = new AbortController();
+  assert.equal(abortKind(open.signal), "none");
+  open.abort();
+  assert.equal(abortKind(open.signal), "caller");
+  // A caller may impose its own TimeoutError; only the reason is classified here,
+  // which is why a publish gate tests for "none" instead.
+  const timedOut = AbortSignal.timeout(0);
+  await abortedReason(timedOut);
+  assert.equal(abortKind(timedOut), "timeout");
 });

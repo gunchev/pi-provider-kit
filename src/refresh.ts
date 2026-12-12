@@ -8,7 +8,7 @@
 
 import type { AnyModel, ModelsPublication, ModelsStoreEntry } from "@earendil-works/pi-ai";
 
-import { callerAborted } from "./deadline.ts";
+import { abortKind } from "./deadline.ts";
 
 /** The part of `RefreshModelsContext` needed to read stored models. */
 export interface StoredModelsContext {
@@ -70,8 +70,10 @@ export function isStoredFresh(
  * Publishes a freshly fetched catalog.
  *
  * The publication is generation-checked by `context.publish`; its boolean
- * result is returned unchanged. Nothing is published after a caller abort;
- * a deadline timeout still publishes because the refresh degrades.
+ * result is returned unchanged. Any abort of the caller's signal publishes
+ * nothing: the caller stopped caring, whether it cancelled or its own
+ * deadline expired. A deadline on the combined `withDeadline` signal is not
+ * an abort of the caller signal, so a degraded refresh still publishes.
  */
 export async function publishCatalog(
   context: PublishContext,
@@ -79,7 +81,7 @@ export async function publishCatalog(
   checkedAt: number,
   extra: ModelsStoreExtra = {},
 ): Promise<boolean> {
-  if (callerAborted(context.signal)) return false;
+  if (abortKind(context.signal) !== "none") return false;
   return context.publish({ persist: { ...extra, models: [...models], checkedAt } });
 }
 
@@ -88,14 +90,15 @@ export async function publishCatalog(
  *
  * Only an existing stored entry is republished, with its `checkedAt` moved
  * forward; a first-run failure publishes nothing so pi keeps treating the
- * provider as never checked. A caller abort publishes nothing; a deadline
- * timeout republishes so the failure is remembered.
+ * provider as never checked. Any abort of the caller's signal publishes
+ * nothing; a deadline on the combined signal still republishes so the
+ * failure is remembered.
  */
 export async function publishFailedCheck(
   context: PublishContext,
   stored: Readonly<ModelsStoreEntry> | undefined,
   checkedAt: number,
 ): Promise<boolean> {
-  if (!stored || callerAborted(context.signal)) return false;
+  if (!stored || abortKind(context.signal) !== "none") return false;
   return context.publish({ persist: { ...stored, checkedAt } });
 }

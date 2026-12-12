@@ -36,7 +36,8 @@ help:
 	@echo
 	@echo "    graph:              refresh the trail graph (.trail/cache/) after big code changes"
 	@echo
-	@echo "    pack:               show what the npm tarball would ship (dry run)"
+	@echo "    build:              compile src/ to dist/ (JS + .d.ts, what npm ships)"
+	@echo "    pack:               build, then show what the npm tarball would ship (dry run)"
 	@echo "    publish:            check + pack, then publish to npm (TAG=$(TAG))"
 	@echo "    release:            check, bump, commit and tag a release (required: V=X.Y.Z)"
 	@echo
@@ -88,8 +89,13 @@ graph:
 	trail build
 
 
+.PHONY: build
+build:
+	npx tsc -p tsconfig.build.json
+
+
 .PHONY: pack
-pack: check
+pack: build check
 	npm pack --dry-run
 
 

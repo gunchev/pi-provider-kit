@@ -79,6 +79,7 @@ test("models: completeModel rejects malformed required fields", () => {
     ({ ...fields(), ...overrides }) as CompleteModelFields;
   assert.throws(() => completeModel(malformed({ id: "" })), /id/);
   assert.throws(() => completeModel(malformed({ input: "text" })), /input/);
+  assert.throws(() => completeModel(malformed({ input: [] })), /input/);
   assert.throws(() => completeModel(malformed({ cost: null })), /cost/);
   assert.throws(() => completeModel(malformed({ contextWindow: Number.NaN })), /contextWindow/);
   assert.throws(() => completeModel(malformed({ maxTokens: -1 })), /maxTokens/);

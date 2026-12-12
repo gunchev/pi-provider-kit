@@ -137,3 +137,13 @@ test("fetchJson: an empty 2xx body is malformed JSON", async (t) => {
 
   await assert.rejects(fetchJson(fetch, server.url), MalformedJsonError);
 });
+
+test("error messages drop URL credentials but the url property keeps them", () => {
+  const url = "http://user:pass@host:1234/v1/models?api_key=secret";
+  const http = new HttpError(500, url);
+  assert.equal(http.message, "HTTP 500 for http://host:1234/v1/models");
+  assert.equal(http.url, url);
+  const json = new MalformedJsonError(url);
+  assert.equal(json.message, "Malformed JSON from http://host:1234/v1/models");
+  assert.equal(json.url, url);
+});
