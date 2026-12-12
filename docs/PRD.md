@@ -1,0 +1,82 @@
+# PRD: pi-provider-kit
+
+## Summary
+
+Shared runtime library for the pi provider extensions: `pi-provider-opper`,
+`pi-provider-local`, and future providers (halogen, strata). It owns the
+generic provider-lifecycle code so each extension keeps only its config
+loader, discovery adapters and persistence policy.
+
+- pi floor: 1.8.0. Node floor: 22.19.0.
+- Library only: it registers no provider and has no pi extension entry point.
+- Consumers import it as a peer or local file dependency.
+
+## Problem
+
+The 2026-12-12 five-way comparison showed every provider extension
+re-implementing the same primitives: glob matching, credential narrowing,
+deadline/abort classification, fetch-JSON error handling, complete-model
+assembly and two-phase refresh bookkeeping. Divergence already caused real
+bugs - a `/props` deadline treated as a caller abort (failing the refresh
+instead of degrading), and single-element price arrays treated as scalars.
+One owner removes that drift.
+
+## Goals
+
+- One implementation of each shared primitive, tested once.
+- No dependency on `pi-coding-agent`: `pi-ai` types only.
+- Consumers stay standalone pi extensions.
+- No import-time side effects and no secrets in errors.
+
+## Non-goals
+
+- Reading config files, discovery adapters, persistence policy or provider
+  registration - those stay in each extension.
+- A pi extension entry point: pi never loads the kit directly.
+- UI code.
+
+## Requirements
+
+- **K1.** `globMatch(pattern, value)`: `*` matches any run of characters
+  (including none), `?` exactly one, case-sensitive full-string match; every
+  other character is literal (regex metacharacters escaped). `**` gets no
+  special meaning.
+- **K2.** Deadline helpers: `withDeadline(signal, timeoutMs)` returns
+  `AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])`; `callerAborted(signal)`
+  is true only when the signal aborted for a reason other than the deadline's
+  `TimeoutError` DOMException; `isTimeoutAbort(signal)` is its inverse. A
+  deadline abort degrades, a caller abort stops the operation.
+- **K3.** `fetchJson<T>(fetchFn, url, options)` performs one GET with `signal`
+  and optional headers and returns the parsed body. It throws `HttpError`
+  (with status and url) for a non-2xx response and `MalformedJsonError` when
+  the body is not JSON. Error messages never include headers or credentials.
+- **K4.** `apiKeyOf(credential)` returns the non-empty key only for
+  `type === "api_key"`, otherwise `undefined`.
+- **K5.** Model assembly: `completeModel(fields)` returns a complete runtime
+  model (id, name, api, provider, baseUrl, input, cost, contextWindow,
+  maxTokens, reasoning) or throws on a missing required field;
+  `clampMaxTokens(maxTokens, contextWindow)` returns `min(maxTokens, contextWindow)`.
+- **K6.** Refresh bookkeeping: `storedModels(context)` returns a mutable copy
+  of the stored models; `isStoredFresh(stored, ttlMs, now)` is false when
+  `checkedAt` is missing; `publishCatalog(context, models, checkedAt, extra)`
+  publishes a generation-checked persist entry; `publishFailedCheck(context,
+  stored, checkedAt)` publishes `{ ...stored, checkedAt }` only when a stored
+  entry exists (a first-run failure publishes nothing). Abort paths publish
+  nothing.
+- **K7.** `pi-provider-kit/testing` exports `startMockServer(handler)` (a
+  `node:http` server on an ephemeral localhost port with its URL, request log
+  and idempotent close) and `jsonResponse(body, status?)`.
+- **K8.** ESM TypeScript, `node --test` for tests and `tsc --noEmit` for
+  typechecking. Every requirement is tested, against the mock server where
+  network behavior is involved.
+- **K9.** House style: LF, two-space indent, 120 columns, exactly one trailing
+  newline.
+- **K10.** Importing the package has no side effects: no network, filesystem or
+  environment access at module scope.
+
+## Success criteria
+
+- Each helper has a passing test and can replace its local copies in both
+  provider extensions without behavior change.
+- No source file imports from `@earendil-works/pi-coding-agent`.
+- `make check` passes.

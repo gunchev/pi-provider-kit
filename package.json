@@ -1,0 +1,39 @@
+{
+  "name": "pi-provider-kit",
+  "version": "0.0.1",
+  "description": "Shared provider-lifecycle helpers for pi provider extensions",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "provider",
+    "library"
+  ],
+  "author": "Doncho N. Gunchev <dgunchev@gmail.com>",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "verify": "npm run typecheck && npm test"
+  },
+  "files": [
+    "src",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2"
+  }
+}
