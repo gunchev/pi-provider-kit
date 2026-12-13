@@ -44,11 +44,18 @@ function compareVersions(left, right) {
 
 /** Just enough caret-range semantics for `^x.y.z` (the house style). */
 function satisfies(version, range) {
+  // npm hides prereleases unless the range names one; house ranges never do.
+  if (version.includes("-")) return false;
+  if (range === version) return true;
   const match = /^\^(\d+)\.(\d+)\.(\d+)$/u.exec(range);
   if (!match) return false;
-  const [major, minor] = version.split(".").map(Number);
-  if (major !== Number(match[1]) || compareVersions(version, range.slice(1)) < 0) return false;
-  return Number(match[1]) > 0 || minor === Number(match[2]);
+  const [major, minor, patch] = version.split(".").map(Number);
+  const want = [Number(match[1]), Number(match[2]), Number(match[3])];
+  if (compareVersions(version, want.join(".")) < 0) return false;
+  if (want[0] > 0) return major === want[0];
+  if (want[1] > 0) return major === 0 && minor === want[1];
+  // npm treats ^0.0.z as exactly 0.0.z.
+  return major === 0 && minor === 0 && patch === want[2];
 }
 
 // --- 1. pi version: installed vs the marked spans -----------------------------
@@ -78,9 +85,16 @@ if (!installedPi) {
 
 // --- 2. kit version vs both consumers' ranges ---------------------------------
 const kit = manifest("pi-provider-kit");
-if (kit) {
+if (!kit) {
+  problems.push(`pi-provider-kit: checkout absent at ${join(reposDir, "pi-provider-kit")}`);
+} else {
   for (const repo of ["pi-provider-opper", "pi-provider-local"]) {
-    const range = manifest(repo)?.dependencies?.["pi-provider-kit"];
+    const consumer = manifest(repo);
+    if (!consumer) {
+      problems.push(`${repo}: checkout absent at ${join(reposDir, repo)}`);
+      continue;
+    }
+    const range = consumer.dependencies?.["pi-provider-kit"];
     if (!range) problems.push(`${repo}: no pi-provider-kit dependency`);
     else if (!satisfies(kit.version, range)) problems.push(`${repo}: depends on ${range} but the kit is ${kit.version}`);
   }
@@ -118,7 +132,9 @@ const localConfig = read(join(reposDir, "pi-provider-local", "src", "config.ts")
 const knownTypes = read(
   join(reposDir, "pi-provider-local", "node_modules", "@earendil-works", "pi-ai", "dist", "types.d.ts"),
 );
-if (localConfig && knownTypes) {
+if (localConfig && !knownTypes) {
+  warnings.push("pi-provider-local: cannot check reserved ids (no linked pi-ai types; run make link)");
+} else if (localConfig && knownTypes) {
   const array = /BUILTIN_PROVIDER_IDS[^=]*=\s*\[([\s\S]*?)\]/u.exec(localConfig);
   const reserved = new Set([...(array?.[1] ?? "").matchAll(/"([^"]+)"/gu)].map((match) => match[1]));
   const union = /export type KnownProvider = ([^;]+);/u.exec(knownTypes);
@@ -148,8 +164,16 @@ for (const repo of REPOS) {
 }
 
 // --- report ------------------------------------------------------------------
-const currentName = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")).name;
-console.log(`preflight: ${currentName} (repos: ${reposDir})`);
+function currentPackageName() {
+  try {
+    return JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")).name;
+  } catch {
+    console.error("preflight: run from a package root (no readable package.json here)");
+    process.exit(2);
+  }
+}
+
+console.log(`preflight: ${currentPackageName()} (repos: ${reposDir})`);
 if (installedPi) console.log(`  installed pi: ${installedPi}`);
 for (const warning of warnings) console.log(`  warning: ${warning}`);
 if (problems.length === 0 && warnings.length === 0 && !syncPi) console.log("  all checks passed");
