@@ -9,7 +9,7 @@ loader, discovery adapters and persistence policy.
 
 - pi floor: 1.8.0. Node floor: 22.19.0.
 - Library only: it registers no provider and has no pi extension entry point.
-- Consumers import it as a peer or local file dependency.
+- Consumers import it as an npm dependency (a version range).
 
 ## Problem
 

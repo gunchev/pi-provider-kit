@@ -30,15 +30,20 @@ make build   # compile src/ to dist/ (what consumers resolve)
 Consumers resolve this package through `dist/`, so run `make build` after
 changing `src/`; `make pack` and `make publish` build automatically.
 
-Requires Node 22.19+ and pi 1.8.0.
+Requires Node 22.19+ and pi 1.8.0 or newer (developed against
+<!-- tested-pi -->1.10.0<!-- /tested-pi -->).
 
-Plain Node cannot type-strip a package installed inside `node_modules`.
+The published package ships `dist/` (JavaScript plus `.d.ts`): plain Node
+cannot type-strip a package installed inside `node_modules`. Consumers depend
+on a version range, and their `make publish` (and `npm publish`, through
+`prepublishOnly`) refuses any `file:` spec.
 
-Publishing is therefore ordered: build the kit to JavaScript plus `.d.ts` and
-publish it first; only then may `pi-provider-opper` and `pi-provider-local`
-replace their `file:../pi-provider-kit` dependency with a version range (their
-`make publish` (and `npm publish`, through `prepublishOnly`) refuses a `file:`
-spec, which npm would otherwise ship as-is).
+## Roadmap
+
+- **1.0.0 - DoS protection and hardening.** Cap the maximum response size
+  `fetchJson` accepts, validate every model and compat field against its
+  allowed range and length, and reject oversized or adversarial payloads
+  before they are assembled into a runtime model.
 
 ## License
 

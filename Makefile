@@ -33,6 +33,8 @@ help:
 	@echo "    test:               run the tests"
 	@echo "    typecheck:          tsc --noEmit over the sources"
 	@echo "    check:              typecheck + test"
+	@echo "    preflight:          cross-repo release checks (pi version, sync, docs links)"
+	@echo "    sync-pi:            rewrite the tested-pi spans to the installed version"
 	@echo
 	@echo "    graph:              refresh the trail graph (.trail/cache/) after big code changes"
 	@echo
@@ -82,6 +84,16 @@ typecheck:
 
 .PHONY: check
 check: typecheck test
+
+
+.PHONY: preflight
+preflight:
+	node tools/preflight.mjs
+
+
+.PHONY: sync-pi
+sync-pi:
+	node tools/preflight.mjs --sync-pi
 
 
 .PHONY: graph
