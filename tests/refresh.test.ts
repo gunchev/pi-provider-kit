@@ -81,6 +81,11 @@ test("refresh: isStoredFresh compares checkedAt against the TTL", () => {
   assert.equal(isStoredFresh(stored, 500, 2_000), false);
 });
 
+test("refresh: isStoredFresh is false for a future checkedAt (clock skew or corrupt store)", () => {
+  assert.equal(isStoredFresh(store({ checkedAt: 2_000 }), 60_000, 1_000), false);
+  assert.equal(isStoredFresh(store({ checkedAt: 1_000 }), 60_000, 1_000), true);
+});
+
 test("refresh: isStoredFresh defaults now to the current clock", () => {
   assert.equal(isStoredFresh(store({ checkedAt: Date.now() }), 60_000), true);
 });

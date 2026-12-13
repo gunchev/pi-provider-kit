@@ -68,7 +68,7 @@ One owner removes that drift.
   `clampMaxTokens(maxTokens, contextWindow)` returns `min(maxTokens, contextWindow)`.
 - **K6.** Refresh bookkeeping: `storedModels(context)` returns a mutable copy
   of the stored models; `isStoredFresh(stored, ttlMs, now)` is false when
-  `checkedAt` is missing; `publishCatalog(context, models, checkedAt, extra)`
+  `checkedAt` is missing, non-finite, or in the future; `publishCatalog(context, models, checkedAt, extra)`
   publishes a generation-checked persist entry; `publishFailedCheck(context,
   stored, checkedAt)` publishes `{ ...stored, checkedAt }` only when a stored
   entry exists (a first-run failure publishes nothing). Any abort of the
@@ -86,10 +86,14 @@ One owner removes that drift.
   newline.
 - **K10.** Importing the package has no side effects: no network, filesystem or
   environment access at module scope.
+- **K11.** `validateCompat(value, label)` checks an OpenAI-completions compat object
+  field by field against pi-ai's schema and returns the accepted fields plus a
+  list of issues; `describeError(error)` formats an unknown error, keeping an
+  `Error` cause.
 
 ## Success criteria
 
 - Each helper has a passing test and can replace its local copies in both
-  provider extensions without behavior change.
+  provider extensions.
 - No source file imports from `@earendil-works/pi-coding-agent`.
 - `make check` passes.

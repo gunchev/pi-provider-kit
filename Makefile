@@ -91,6 +91,8 @@ graph:
 
 .PHONY: build
 build:
+	# A stale dist/ would ship old code: rebuild from a clean tree every time.
+	rm -rf dist
 	npx tsc -p tsconfig.build.json
 
 

@@ -3,7 +3,8 @@
  *
  * Callers distinguish transport/status failures from a caller abort by
  * catching these errors and inspecting the refresh signal, so the messages
- * carry only the status and URL - never request headers or credentials.
+ * and the `url` property carry only the status and the redacted URL - never
+ * request headers or credentials.
  */
 
 export type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
@@ -13,7 +14,7 @@ export interface FetchJsonOptions {
   headers?: Record<string, string>;
 }
 
-/** Messages never carry credentials: drop userinfo and the query string (K3). */
+/** Messages and `.url` never carry credentials: drop userinfo and the query string (K3). */
 function displayUrl(url: string): string {
   try {
     const parsed = new URL(url);
@@ -26,24 +27,26 @@ function displayUrl(url: string): string {
 /** A server answered, but not with a 2xx status. */
 export class HttpError extends Error {
   readonly status: number;
+  /** The redacted URL (no userinfo, no query), safe to print or serialize. */
   readonly url: string;
 
   constructor(status: number, url: string) {
     super(`HTTP ${status} for ${displayUrl(url)}`);
     this.name = "HttpError";
     this.status = status;
-    this.url = url;
+    this.url = displayUrl(url);
   }
 }
 
 /** A server answered with 2xx, but the body was not valid JSON. */
 export class MalformedJsonError extends Error {
+  /** The redacted URL (no userinfo, no query), safe to print or serialize. */
   readonly url: string;
 
   constructor(url: string, options?: { cause?: unknown }) {
     super(`Malformed JSON from ${displayUrl(url)}`, options);
     this.name = "MalformedJsonError";
-    this.url = url;
+    this.url = displayUrl(url);
   }
 }
 

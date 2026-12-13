@@ -20,6 +20,3 @@ auth.json
 *.pem
 *.p12
 *.key
-
-# Generated on demand by tools/make-fixture.ts, never committed.
-tests/fixtures/opper.json

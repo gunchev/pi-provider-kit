@@ -54,8 +54,9 @@ export function storedModels(context: StoredModelsContext): AnyModel[] {
 /**
  * Whether the stored catalog was checked within `ttlMs`.
  *
- * A missing or non-finite `checkedAt` is never fresh, so a first run always
- * attempts a network refresh.
+ * A missing, non-finite or future `checkedAt` is never fresh, so a first run
+ * always attempts a network refresh and a clock-skewed or corrupt store cannot
+ * stay fresh forever.
  */
 export function isStoredFresh(
   stored: Readonly<ModelsStoreEntry> | undefined,
@@ -63,7 +64,12 @@ export function isStoredFresh(
   now: number = Date.now(),
 ): boolean {
   const checkedAt = stored?.checkedAt;
-  return typeof checkedAt === "number" && Number.isFinite(checkedAt) && now - checkedAt < ttlMs;
+  return (
+    typeof checkedAt === "number" &&
+    Number.isFinite(checkedAt) &&
+    checkedAt <= now &&
+    now - checkedAt < ttlMs
+  );
 }
 
 /**

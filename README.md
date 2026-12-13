@@ -13,6 +13,7 @@ adapters and persistence policy, and imports the generic pieces from here:
 - API-key credential narrowing
 - complete runtime model assembly and max-token clamping
 - two-phase refresh bookkeeping (stored copy, TTL, catalog/failure publishing)
+- compat validation and error formatting (`validateCompat`, `describeError`)
 - a mock HTTP server for tests (`pi-provider-kit/testing`)
 
 Specification: [docs/PRD.md](docs/PRD.md).
@@ -31,14 +32,13 @@ changing `src/`; `make pack` and `make publish` build automatically.
 
 Requires Node 22.19+ and pi 1.8.0.
 
-The package ships TypeScript sources (`exports` point at `src/*.ts`): consume it
-through pi's TypeScript loader or a local `file:` symlink. Plain Node cannot
-type-strip a package installed inside `node_modules`.
+Plain Node cannot type-strip a package installed inside `node_modules`.
 
 Publishing is therefore ordered: build the kit to JavaScript plus `.d.ts` and
 publish it first; only then may `pi-provider-opper` and `pi-provider-local`
 replace their `file:../pi-provider-kit` dependency with a version range (their
-`make publish` refuses a `file:` spec, which npm would otherwise ship as-is).
+`make publish` (and `npm publish`, through `prepublishOnly`) refuses a `file:`
+spec, which npm would otherwise ship as-is).
 
 ## License
 
