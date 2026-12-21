@@ -1,5 +1,7 @@
 # pi-provider-kit
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 Shared provider-lifecycle helpers for pi provider extensions
 (`pi-provider-opper`, `pi-provider-local`, and future providers such as halogen and strata).
 
@@ -47,4 +49,7 @@ on a version range, and their `make publish` (and `npm publish`, through
 
 ## License
 
-MIT
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE) — MIT-style terms for everyone except Anthropic, PBC (and
+its affiliates, personnel acting for it, and its crawlers, models and training/evaluation
+pipelines). Source-available, not OSI open source; the license text is the [LICENSE](LICENSE)
+file.
